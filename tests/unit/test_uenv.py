@@ -170,5 +170,23 @@ class UenvTestCase(TestCase):
         self.assertEqual(uenv.keys(), result.keys())
 
 
+    def test_15_get_pair_stripped_env_lookup(self):
+        """Test15 get_pair looks up stripped variable name in os.environ"""
+        import os
+        from udocker.utils.uenv import get_pair
+
+        key = 'UDOCKER_TEST_STRIPPED_ENV'
+        old = os.environ.get(key)
+        os.environ[key] = 'hello'
+        try:
+            self.assertEqual(get_pair('  ' + key + '  '), (key, 'hello'))
+            self.assertEqual(Uenv(' ' + key + ' ').env, {key: 'hello'})
+        finally:
+            if old is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = old
+
+
 if __name__ == '__main__':
     main()
