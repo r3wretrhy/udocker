@@ -270,5 +270,34 @@ class MountPointTestCase(TestCase):
         self.assertTrue(mock_remove.called)
 
 
+
+    def test_11_delete_removes_saved_symlink_and_stops_at_root(self):
+        """Test11 MountPoint().delete() removes saved link and avoids infinite loop."""
+        import os
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            root = os.path.join(td, "ROOT")
+            os.makedirs(os.path.join(root, "a", "b"))
+            lrepo = Mock()
+            lrepo.cd_container.return_value = td
+            mpoint = MountPoint(lrepo, "CONTAINERID")
+
+            # Removing a mountpoint should also delete its saved symlink in .mountpoints
+            mpoint.mountpoints = {"/a/b": "/a"}
+            self.assertTrue(mpoint.save("/a/b"))
+            saved_link = os.path.join(mpoint.mountpoints_orig_dir, "#a#b")
+            self.assertTrue(os.path.lexists(saved_link))
+            self.assertTrue(mpoint.delete("/a/b"))
+            self.assertFalse(os.path.lexists(saved_link))
+            self.assertFalse(os.path.exists(os.path.join(root, "a", "b")))
+
+            # A path outside container_root must terminate instead of looping forever
+            outside = os.path.join(td, "outside")
+            os.makedirs(outside)
+            mpoint.mountpoints = {"/../outside": "/a"}
+            self.assertTrue(mpoint.delete("/../outside"))
+            self.assertTrue(os.path.isdir(outside))
+
 if __name__ == '__main__':
     main()

@@ -51,15 +51,21 @@ class MountPoint(object):
         orig_mpath = container_root + '/' + self.mountpoints[cont_path]
         mountpoint = os.path.normpath(mountpoint)
         orig_mpath = os.path.normpath(orig_mpath)
+        root_prefix = container_root.rstrip('/') + '/'
         while mountpoint != orig_mpath:
-            if mountpoint.startswith(container_root):
-                if not FileUtil(mountpoint).remove():
-                    Msg().err("Error: while deleting:", cont_path)
-                    return False
+            if not mountpoint.startswith(root_prefix):
+                break
 
-                link_path = self.mountpoints[cont_path].replace('/', '#')
-                FileUtil(self.mountpoints_orig_dir + '/' + link_path).remove()
-                mountpoint = os.path.dirname(mountpoint)
+            if not FileUtil(mountpoint).remove():
+                Msg().err("Error: while deleting:", cont_path)
+                return False
+
+            link_path = cont_path.replace('/', '#')
+            FileUtil(self.mountpoints_orig_dir + '/' + link_path).remove()
+            parent = os.path.dirname(mountpoint)
+            if parent == mountpoint:
+                break
+            mountpoint = parent
 
         del self.mountpoints[cont_path]
         return True
