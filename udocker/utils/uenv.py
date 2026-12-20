@@ -23,7 +23,7 @@ def get_pair(envstr):
         val = val.strip()
     else:
         key = envstr.strip()
-        val = os.getenv(envstr, "")
+        val = os.getenv(key, "")
 
     if not key or ' ' in key or key[0] in string.digits:
         return ("", "")
