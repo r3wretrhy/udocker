@@ -119,6 +119,18 @@ class FileUtil(object):
         except (IOError, OSError):
             return -1
 
+    @staticmethod
+    def _prefix_matches(fname, prefix):
+        """Check if normalized path fname is equal to or under prefix"""
+        if not prefix:
+            return False
+        if prefix == '/':
+            return fname.startswith('/')
+        norm_prefix = prefix.rstrip('/')
+        norm_fname = fname.rstrip('/')
+        return (norm_fname == norm_prefix or
+                norm_fname.startswith(norm_prefix + '/'))
+
     def _is_safe_prefix(self, fname):
         """Check if file prefix falls under valid prefixes"""
         if os.path.islink(fname):
@@ -130,10 +142,10 @@ class FileUtil(object):
             fname += '/'
 
         for safe_prefix in FileUtil.safe_prefixes:
-            if fname.startswith(safe_prefix):
+            if self._prefix_matches(fname, safe_prefix):
                 return True
 
-            if fname.startswith(os.path.realpath(safe_prefix)):
+            if self._prefix_matches(fname, os.path.realpath(safe_prefix)):
                 return True
 
         return False
