@@ -231,6 +231,39 @@ class FileUtilTestCase(TestCase):
         status = futil._is_safe_prefix("/tmp/AAA")
         self.assertTrue(status)
 
+    def test_10b__is_safe_prefix_rejects_sibling_prefix(self):
+        """Test10b FileUtil._is_safe_prefix() rejects sibling paths sharing prefix."""
+        import tempfile
+        orig_prefixes = list(FileUtil.safe_prefixes)
+        orig_tmpdir = Config.conf["tmpdir"]
+        try:
+            with tempfile.TemporaryDirectory() as base_dir:
+                safe_dir = os.path.join(base_dir, "udocker")
+                sibling_dir = os.path.join(base_dir, "udocker_other")
+                os.mkdir(safe_dir)
+                os.mkdir(sibling_dir)
+                inside_file = os.path.join(safe_dir, "inside.txt")
+                sibling_file = os.path.join(sibling_dir, "keep.txt")
+                with open(inside_file, "w") as fp:
+                    fp.write("ok")
+                with open(sibling_file, "w") as fp:
+                    fp.write("keep")
+
+                Config.conf["tmpdir"] = safe_dir
+                FileUtil.safe_prefixes = []
+                FileUtil(safe_dir).register_prefix()
+
+                futil = FileUtil(sibling_file)
+                self.assertTrue(futil._is_safe_prefix(inside_file))
+                self.assertTrue(futil._is_safe_prefix(safe_dir))
+                self.assertFalse(futil._is_safe_prefix(sibling_file))
+                self.assertFalse(futil._is_safe_prefix(sibling_dir))
+                self.assertFalse(futil.remove())
+                self.assertTrue(os.path.exists(sibling_file))
+        finally:
+            FileUtil.safe_prefixes = orig_prefixes
+            Config.conf["tmpdir"] = orig_tmpdir
+
     # TODO: The is a bug, calls _chmod, and _chown not implemented
     # @patch.object(FileUtil, '_chmod')
     # @patch('udocker.utils.fileutil.os.walk')
